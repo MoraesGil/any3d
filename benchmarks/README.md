@@ -2,7 +2,31 @@
 
 The CLI never calls an AI model. Token counts describe the UTF-8 text one could send to a model. Prompt framing, chat history, responses, caching and billing are outside this measurement.
 
-## Token counts
+## Counting triangles with paint
+
+The README animation asks how many stored triangles have a `paint_color` attribute. We counted **420,396 of 2,378,774 triangles in 48 meshes**. Each stored mesh contributes once, even when a project uses multiple instances. A split face still counts as one triangle. This count does not measure painted surface area.
+
+| Text measured with o200k_base | Tokens | Count |
+| --- | ---: | ---: |
+| All XML triangle tags in the project | 50,009,531 | 420,396 |
+| Complete JSON output of `any3d meshes` | 5,773 | 420,396 |
+| Only the final number from `jq`, including LF | 3 | 420,396 |
+
+The catalog saves **50,003,758 input tokens (99.988%)** compared with reading the triangle tags. It preserves enough information to answer this question. Individual vertex references, face indices and paint codes for each triangle require a different view.
+
+The rotating object and moving symbols illustrate the data flow. The running paint total comes from the project's mesh counts. Animation duration does not represent runtime. We tokenized both texts offline. No AI received a 50-million-token request. A custom local XML counter could also return only the final number.
+
+Small files can reverse the comparison. On the four-face tetrahedron from `examples/demo.sh`, one face carried paint. Its triangle tags took 73 tokens and the catalog took 102. The fixed cost of the JSON fields mattered more than the number of faces.
+
+After installing the dependencies below, run the [comparison script](triangles.py) on a trusted 3MF.
+
+```sh
+.temp/metrics/bin/python benchmarks/triangles.py project.3mf
+```
+
+The script reads the local catalog first. It independently parses every `.model` member in archive order and joins the original self-closing `<triangle .../>` tags with one LF between records. This baseline excludes vertices, project settings and other XML. The script checks that both the total and the number with paint agree before tokenizing. It requires standard unprefixed triangle tags and enough memory for the full token sequence.
+
+## Counting all properties
 
 Use an Orca-style project that has `Metadata/project_settings.config` with the three keys in the example. Install `tiktoken==0.14.0` in a separate Python environment. Cache `o200k_base` before going offline. Run from the checkout with the release binary on `PATH`.
 

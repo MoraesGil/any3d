@@ -4,7 +4,7 @@
 
 <h1 align="center">any3d</h1>
 
-<p align="center"><strong>Ask a 3MF for one setting. Keep two million triangles out of your prompt.</strong></p>
+<p align="center"><strong>Count the triangles locally. Give your AI the numbers it needs.</strong></p>
 <p align="center">A local Rust CLI for inspecting 3MF and STL, packing properties and painting selected faces.</p>
 
 <p align="center">
@@ -15,17 +15,24 @@
   <a href="#compatibility">Compatibility</a>
 </p>
 
-![A blue wing turns slowly. A mask highlights selected triangles in mint, then reveals an orange flame pattern while the original stays visible.](assets/repaint.gif)
+![A rotating triangle mesh illustrates two ways to count paint attributes. Raw triangle XML takes 50,009,531 tokens. A local catalog of 48 meshes takes 5,773.](assets/triangle-tokens.gif)
 
-*Rendered from the input and output meshes. The mint overlay shows the selection. Across both wings, 120,176 faces changed color and zero vertices moved.*
+*The mesh is an illustration. The numbers come from a real 3MF. Both paths counted 420,396 triangles with a paint attribute. We measured the text locally with `o200k_base`.*
 
 ## Why I built this
 
-A print project can contain a few lines that answer your question, thousands of settings and millions of triangle records. I wanted to check layer height, wall count and infill without copying a complete project into an AI conversation.
+Before changing a print's colors, I wanted to know how much of the model already had paint. The project stored 2,378,774 triangles. Asking an AI to read every triangle tag would put more than 50 million tokens of XML in its input.
 
-On one five-plate project, three saved settings took **23 tokens**. A different question, “Which faces have paint?”, needed the face indices too. Storing consecutive faces with the same attributes as runs brought the complete property text down from **5,619,695 to 61,647 tokens**. Expanding those runs reproduced the original property view byte for byte.
+`any3d meshes` reads the geometry locally and writes one summary per mesh. The complete JSON catalog took **5,773 tokens** on that project, **99.988% fewer** than the triangle tags. Both approaches answer the same counting question. The catalog omits the position of each painted face.
 
-That distinction drives every command. Start with the smallest answer. Keep the model on disk for the operations that need geometry.
+Need only the number? Use `jq` to total the counts before sharing anything.
+
+```sh
+any3d meshes project.3mf counts.json
+jq '[.meshes[] | .triangles - .paint_color.inherit] | add // 0' counts.json
+```
+
+On this project the answer was `420396`. The number and its trailing newline took **3 tokens**. [See the benchmark and its limits](benchmarks/README.md#counting-triangles-with-paint).
 
 ## Install
 
@@ -120,6 +127,10 @@ This example changes one of four triangle attributes. The visible color depends 
 - Write to a new file. Reopen it, inspect both sides and slice again. Embedded thumbnails can still show the old paint.
 
 ## Measurements
+
+### Keeping the individual face attributes
+
+When you need to locate painted faces, use `pack` to keep their indices and attributes. This is a separate task from counting them.
 
 One local project contained 48 meshes, 2,378,774 triangles and 432,754 faces with extra attributes. Each row compares **the same property scope** using `o200k_base`.
 
