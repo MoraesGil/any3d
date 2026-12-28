@@ -7,6 +7,7 @@ mod archive;
 mod codec;
 mod mesh;
 mod settings;
+mod stl;
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 const LIMIT: usize = 512 * 1024 * 1024;
 
@@ -106,7 +107,7 @@ fn get(input: &Path, keys: &[String]) -> Result<String> {
     Ok(serde_json::to_string(&result)?)
 }
 
-const HELP: &str = "any3d pack|raw INPUT.3mf OUTPUT [MEMBER|--configs]\nany3d expand INPUT.props OUTPUT [MEMBER|--configs]\nany3d verify INPUT.3mf INPUT.props [MEMBER|--configs]\nany3d get INPUT.3mf|INPUT.props OUTPUT KEY...\nany3d list INPUT.3mf";
+const HELP: &str = "any3d inspect INPUT.stl OUTPUT.json\nany3d create INPUT.stl OUTPUT.3mf\nany3d pack|raw INPUT.3mf OUTPUT [MEMBER|--configs]\nany3d expand INPUT.props OUTPUT [MEMBER|--configs]\nany3d verify INPUT.3mf INPUT.props [MEMBER|--configs]\nany3d get INPUT.3mf|INPUT.props OUTPUT KEY...\nany3d list INPUT.3mf";
 fn run() -> Result<()> {
     let args: Vec<_> = env::args().skip(1).collect();
     if matches!(args.as_slice(),[x] if x=="--help" || x=="-h") {
@@ -114,6 +115,12 @@ fn run() -> Result<()> {
         return Ok(());
     }
     match args.as_slice() {
+        [cmd, input, output] if cmd == "inspect" => {
+            save(Path::new(output), &stl::inspect(Path::new(input))?)?
+        }
+        [cmd, input, output] if cmd == "create" => {
+            stl::create(Path::new(input), Path::new(output))?
+        }
         [cmd, input, output, keys @ ..] if cmd == "get" && !keys.is_empty() => {
             save(Path::new(output), &get(Path::new(input), keys)?)?;
         }
