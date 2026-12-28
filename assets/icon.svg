@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 256 256">
+  <defs>
+    <path id="tile" d="M69 11H187C228 11 245 28 245 69V187C245 228 228 245 187 245H69C28 245 11 228 11 187V69C11 28 28 11 69 11Z"/>
+    <linearGradient id="edge" x2=".73" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#858d98"/><stop offset=".31" stop-color="#414750"/><stop offset=".67" stop-color="#272d35"/><stop offset="1" stop-color="#0b1016"/>
+    </linearGradient>
+    <radialGradient id="graphite" cx=".28" cy=".07" r="1.12">
+      <stop stop-color="#41494f"/><stop offset=".52" stop-color="#272e34"/><stop offset="1" stop-color="#15191f"/>
+    </radialGradient>
+    <linearGradient id="platen" x2=".65" y2="1">
+      <stop stop-color="#737f8b"/><stop offset=".53" stop-color="#44505a"/><stop offset="1" stop-color="#697580"/>
+    </linearGradient>
+    <linearGradient id="lip"><stop stop-color="#42515b"/><stop offset=".53" stop-color="#73818b"/><stop offset=".55" stop-color="#444f59"/><stop offset="1" stop-color="#353e49"/></linearGradient>
+    <linearGradient id="blueTop" x2=".79" y2="1"><stop stop-color="#d5f5ff"/><stop offset="1" stop-color="#83c4e7"/></linearGradient>
+    <linearGradient id="blueLeft" x2=".76" y2=".96"><stop stop-color="#c1e7fc"/><stop offset="1" stop-color="#75b8dd"/></linearGradient>
+    <linearGradient id="blueRight" x1=".03" y1="1" x2=".88" y2="0"><stop stop-color="#4d86ad"/><stop offset="1" stop-color="#74accc"/></linearGradient>
+    <linearGradient id="mint" x2=".95" y2=".8"><stop stop-color="#d3ffe4"/><stop offset=".51" stop-color="#a4f1c6"/><stop offset="1" stop-color="#7edba9"/></linearGradient>
+    <linearGradient id="mintLeft" x2=".78" y2="1"><stop stop-color="#91e7b4"/><stop offset="1" stop-color="#58b88a"/></linearGradient>
+    <linearGradient id="mintRight" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#39835e"/><stop offset="1" stop-color="#52ad7b"/></linearGradient>
+    <linearGradient id="truss" x2=".7" y2="1"><stop stop-color="#bcf2fa"/><stop offset="1" stop-color="#6db0cd"/></linearGradient>
+    <filter id="blur" x="-.3" y="-.5" width="1.6" height="2"><feGaussianBlur stdDeviation="4"/></filter>
+    <filter id="tight" x="-.2" y="-.3" width="1.4" height="1.6"><feGaussianBlur stdDeviation="1.6"/></filter>
+  </defs>
+  <use href="#tile" transform="translate(0 2)" fill="#06090c" opacity=".4" filter="url(#tight)"/>
+  <use href="#tile" fill="url(#edge)"/>
+  <use href="#tile" transform="translate(2.35 2.4) scale(.982)" fill="url(#graphite)"/>
+
+  <!-- Chamfered metal build plate. The mint inlay wraps around its front corner. -->
+  <path d="M34 170 127 123 222 170 222 178 134 228 121 228 34 181Z" fill="#070b11" opacity=".83" filter="url(#blur)"/>
+  <path d="m36 164 89-45q3-2 6 0l88 45q4 2 4 5v6q0 3-3 5l-83 45q-3 2-7 2h-5q-4 0-8-2l-81-44q-3-2-3-5v-7q0-3 3-5Z" fill="url(#lip)"/>
+  <path d="m36 164 87-45q5-3 10 0l87 45q6 3 0 7l-82 45q-3 2-7 2h-6q-4 0-8-2l-81-44q-6-4 0-8Z" fill="url(#platen)" stroke="#95a6af" stroke-width=".7"/>
+  <path d="m148 211 14-7.6 0 8.4-14 7.6Z" fill="#82e8ae"/>
+  <path d="m144.5 209 14-7.6 3.5 2-14 7.6Z" fill="#a4f5c4"/>
+
+  <!-- A soft contact shadow grounds the separated sections. -->
+  <path d="m56 164 71-33 72 33-70 40Z" fill="#10191d" opacity=".84" filter="url(#blur)"/>
+
+  <!-- Foundation slice. -->
+  <path d="m60 148 68-36 68 36v12q0 2-2 3l-64 34q-2 1-4 0l-64-34q-2-1-2-3Z" fill="url(#blueRight)"/>
+  <path d="m60 148 68 35v14l-66-34q-2-1-2-3Z" fill="url(#blueLeft)"/>
+  <path d="m60 148 68-36 68 36-68 36Z" fill="url(#blueTop)"/>
+  <path d="m60.8 148.5 67.2 35.6 67.2-35.6" fill="none" stroke="#e4f6ff" stroke-width="1.1"/>
+  <path d="M128 184v12" stroke="#d5effc" stroke-width="1"/>
+
+  <!-- The open middle slice exposes its triangular internal structure. -->
+  <path d="m60 112 68-36 68 36-68 36Z" fill="#adddea"/>
+  <path d="m60 112 68 36v27l-68-36Z" fill="#345866"/>
+  <path d="m128 148 68-36v27l-68 36Z" fill="#233f4b"/>
+  <path d="m61 113 21 36 12-18 22 36 12-18 22 12 12-30 21 12 12-30" stroke="url(#truss)" stroke-width="3.5" stroke-linejoin="round" fill="none"/>
+  <path d="m61 113 67 35 67-35m-134 25 67 35 67-35M128 148v25" stroke="#a2d6e7" stroke-width="2.6" stroke-linejoin="round" fill="none"/>
+  <path d="m62 113 66 35 66-35" stroke="#d5f5f5" stroke-width="1" fill="none"/>
+
+  <!-- Upper solid section. The light follows the top-left chamfer. -->
+  <path d="m60 76 66-35q2-1 4 0l64 34q2 1 2 3v21q0 2-2 3l-64 34q-2 1-4 0l-64-34q-2-1-2-3Z" fill="url(#mintRight)"/>
+  <path d="m60 77 68 35v24.5q-1 0-2-.5l-64-34q-2-1-2-3Z" fill="url(#mintLeft)"/>
+  <path d="m61 75.6 65-34.6q2-1 4 0l64 34q3.6 2 0 4l-64 34q-2 1-4 0L61 78.5q-2.5-1.5 0-2.9Z" fill="url(#mint)"/>
+  <path d="m61.2 76 65-34.4q2-1 3.8 0l64 34" fill="none" stroke="#e3ffeb" stroke-width="1.2"/>
+  <path d="m60.8 78.3 65.3 34.6q1.9 1 3.8 0l64.7-34.4" stroke="#cdffde" stroke-width="1.1" fill="none"/>
+  <path d="M128 114v21.3" stroke="#b9f9cf" stroke-width="1.1"/>
+</svg>
