@@ -61,12 +61,13 @@ fi
 [ -f "$record" ] && [ ! -L "$record" ] &&
     awk -F : '
         NR == 1 { if ($0 != "any3d-install-v1") exit 1; next }
-        NF != 6 || $0 !~ /^[0-9a-f:]+$/ || length($6) != 64 { exit 1 }
+        $0 !~ /^[0-9]+:[0-9]+:[0-9a-f]+:[0-9]+:[0-9]+:[0-9a-f]+$/ || length($6) != 64 { exit 1 }
         END { if (NR < 2 || NR > 3) exit 1 }
     ' "$record" || fail "Unexpected installation record: $PWD/$record"
 if exists "$binary"; then
+    # A remount can change the v1 device number. Match all other fields.
     [ -f "$binary" ] && [ ! -L "$binary" ] &&
-        current=$(fingerprint "$binary") && grep -Fqx "$current" "$record" ||
+        current=$(fingerprint "$binary") && grep -Eq "^[0-9]+:${current#*:}$" "$record" ||
         fail "Refusing to remove a modified or unmanaged file: $PWD/$binary"
     rm "$binary" || fail "Cannot remove $PWD/$binary"
 fi

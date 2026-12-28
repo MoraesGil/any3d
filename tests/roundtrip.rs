@@ -60,6 +60,25 @@ impl Drop for Fixture {
 
 const PROJECT: &str = "Metadata/project_settings.config";
 #[test]
+fn archive_size_checked_before_parsing() {
+    let f = Fixture::new(&[("a", b"test")]);
+    let path = f.0.join("test.3mf");
+    fs::OpenOptions::new()
+        .write(true)
+        .open(&path)
+        .unwrap()
+        .set_len(512 * 1024 * 1024 + 1)
+        .unwrap();
+    let result = Command::new(env!("CARGO_BIN_EXE_any3d"))
+        .arg("list")
+        .arg(path)
+        .output()
+        .unwrap();
+    assert!(!result.status.success());
+    assert!(String::from_utf8_lossy(&result.stderr).contains("512 MiB"));
+}
+
+#[test]
 fn vertex_and_face_attributes_keep_indices_and_empty_values() {
     let xml = r#"<mesh xmlns:q="urn:q"><vertices><vertex x="1" y="3" z="8" q:flag=""/></vertices><triangles><triangle v1="0" v2="1" v3="2"/><triangle v3="0" v2="1" v1="2" paint_color="00" paint_supports="1" q:new="a&amp;b"/><triangle v1="0" v2="2" v3="1" paint_color="00" paint_supports="1" q:new="a&amp;b"/></triangles></mesh>"#;
     let f = Fixture::new(&[

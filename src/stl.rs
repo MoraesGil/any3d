@@ -2,7 +2,7 @@
 use crate::{LIMIT, Result};
 use std::{
     collections::HashMap,
-    fs::{self, File, OpenOptions},
+    fs::File,
     io::{self, BufRead, BufReader, BufWriter, Read, Seek, Write},
     path::Path,
 };
@@ -264,7 +264,7 @@ const START: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
 const END: &str = r#"</triangles></mesh></object></resources>
 <build><item objectid="1"/></build></model>"#;
 
-fn write_package(file: File, mesh: &Mesh) -> Result<()> {
+fn write_package(file: &mut File, mesh: &Mesh) -> Result<()> {
     let mut zip = ZipWriter::new(file);
     let options = SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
     for (name, data) in [("[Content_Types].xml", TYPES), ("_rels/.rels", RELS)] {
@@ -314,18 +314,7 @@ pub fn create(input: &Path, output: &Path) -> Result<()> {
     if t.volume6 <= 0.0 {
         return Err("3MF mesh has zero or negative signed volume".into());
     }
-    let mut options = OpenOptions::new();
-    options.create_new(true).read(true).write(true);
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::OpenOptionsExt;
-        options.mode(0o600);
-    }
-    let file = options.open(output)?;
-    if let Err(err) = write_package(file, &mesh) {
-        let _ = fs::remove_file(output);
-        return Err(err);
-    }
+    crate::publish::write(output, |f| write_package(f, &mesh))?;
     eprintln!("STL geometry imported at 1 unit = 1 mm. Names, normals and attributes are omitted.");
     Ok(())
 }

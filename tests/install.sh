@@ -28,6 +28,13 @@ deny() {
     grep -q 'any3d .*:' "$scratch/refusal"
 }
 
+# Simulate a remount without changing the binary or its other v1 fields.
+change_device() {
+    awk -F : 'BEGIN { OFS = FS } NR > 1 { $1 = ($1 == 1 ? 2 : 1) } { print }' \
+        "$record" > "$scratch/remounted"
+    mv "$scratch/remounted" "$record"
+}
+
 cd "$scratch"
 binary="$HOME/.local/bin/any3d"
 record="$HOME/.local/bin/.any3d-install"
@@ -37,9 +44,11 @@ install_any3d
 "$binary" --help > "$scratch/help"
 grep -q '^any3d ' "$scratch/help"
 cp "$binary" "$scratch/binary.before"
+change_device
 install_any3d
 cmp "$scratch/binary.before" "$binary"
 cmp "$scratch/profile.before" "$HOME/.profile"
+change_device
 uninstall_any3d
 [ ! -e "$binary" ]
 [ ! -e "$record" ]
@@ -96,6 +105,17 @@ deny uninstall_any3d
 rm "$ANY3D_BIN_DIR/.any3d-install.lock"
 
 install_any3d
+change_device
+cp "$record" "$scratch/valid"
+# Reject a malformed device, a different owner, or a different group.
+for field in 1 4 5; do
+    awk -F : -v field="$field" 'BEGIN { OFS = FS }
+        NR > 1 { $field = (field == 1 ? "bad" : $field + 1) } { print }
+    ' "$scratch/valid" > "$record"
+    deny install_any3d
+    deny uninstall_any3d
+done
+cp "$scratch/valid" "$record"
 chmod 644 "$binary"
 deny install_any3d
 deny uninstall_any3d

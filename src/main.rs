@@ -1,11 +1,14 @@
 use std::env;
-use std::fs::{self, File, OpenOptions};
+use std::fs::File;
 use std::io::{Read, Write};
 use std::path::Path;
 
 mod archive;
+mod catalog;
 mod codec;
 mod mesh;
+mod paint;
+mod publish;
 mod settings;
 mod stl;
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
@@ -58,20 +61,10 @@ fn read_pack(path: &Path) -> Result<Vec<Member>> {
 }
 
 fn save(path: &Path, s: &str) -> Result<()> {
-    let mut opts = OpenOptions::new();
-    opts.create_new(true).write(true);
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::OpenOptionsExt;
-        opts.mode(0o600);
-    }
-    let mut file = opts.open(path)?;
-    if let Err(e) = file.write_all(s.as_bytes()).and_then(|_| file.sync_all()) {
-        drop(file);
-        let _ = fs::remove_file(path);
-        return Err(e.into());
-    }
-    Ok(())
+    publish::write(path, |file| {
+        file.write_all(s.as_bytes())?;
+        Ok(())
+    })
 }
 
 fn matches_member(name: &str, selector: &str) -> bool {
@@ -96,7 +89,7 @@ fn get(input: &Path, keys: &[String]) -> Result<String> {
     let [Part::Text(text)] = member.parts.as_slice() else {
         return Err("invalid project settings".into());
     };
-    let obj: serde_json::Map<String, serde_json::Value> = serde_json::from_str(text)?;
+    let obj: serde_json::Map<String, serde_json::Value> = settings::parse(text)?;
     let mut result = serde_json::Map::new();
     for k in keys {
         result.insert(
@@ -107,14 +100,27 @@ fn get(input: &Path, keys: &[String]) -> Result<String> {
     Ok(serde_json::to_string(&result)?)
 }
 
-const HELP: &str = "any3d inspect INPUT.stl OUTPUT.json\nany3d create INPUT.stl OUTPUT.3mf\nany3d pack|raw INPUT.3mf OUTPUT [MEMBER|--configs]\nany3d expand INPUT.props OUTPUT [MEMBER|--configs]\nany3d verify INPUT.3mf INPUT.props [MEMBER|--configs]\nany3d get INPUT.3mf|INPUT.props OUTPUT KEY...\nany3d list INPUT.3mf";
+const HELP: &str = "any3d meshes INPUT.3mf OUTPUT.json\nany3d paint INPUT.3mf MASK.json OUTPUT.3mf\nany3d inspect INPUT.stl OUTPUT.json\nany3d create INPUT.stl OUTPUT.3mf\nany3d pack|raw INPUT.3mf OUTPUT [MEMBER|--configs]\nany3d expand INPUT.props OUTPUT [MEMBER|--configs]\nany3d verify INPUT.3mf INPUT.props [MEMBER|--configs]\nany3d get INPUT.3mf|INPUT.props OUTPUT KEY...\nany3d list INPUT.3mf";
 fn run() -> Result<()> {
-    let args: Vec<_> = env::args().skip(1).collect();
+    let args: Vec<_> = env::args_os()
+        .skip(1)
+        .map(|s| s.into_string().map_err(|_| "arguments must be UTF-8"))
+        .collect::<std::result::Result<_, _>>()?;
     if matches!(args.as_slice(),[x] if x=="--help" || x=="-h") {
         println!("{HELP}");
         return Ok(());
     }
+    if matches!(args.as_slice(),[x] if x=="--version" || x=="-V") {
+        println!("any3d {}", env!("CARGO_PKG_VERSION"));
+        return Ok(());
+    }
     match args.as_slice() {
+        [cmd, input, output] if cmd == "meshes" => {
+            save(Path::new(output), &catalog::meshes(Path::new(input))?)?
+        }
+        [cmd, input, plan, output] if cmd == "paint" => {
+            paint::paint(Path::new(input), Path::new(plan), Path::new(output))?
+        }
         [cmd, input, output] if cmd == "inspect" => {
             save(Path::new(output), &stl::inspect(Path::new(input))?)?
         }
@@ -131,11 +137,20 @@ fn run() -> Result<()> {
         }
         [cmd, input, packed, ..] if cmd == "verify" && args.len() <= 4 => {
             let orig = archive::read(Path::new(input), args.get(3).map(String::as_str))?;
-            let other = read_pack(Path::new(packed))?;
+            let mut other = read_pack(Path::new(packed))?;
+            if let Some(selector) = args.get(3) {
+                other.retain(|m| matches_member(&m.name, selector));
+            }
+            if other.is_empty() {
+                return Err("member not found".into());
+            }
             if orig != other {
                 return Err("different properties or member order".into());
             }
-            println!("OK: {} members", orig.len());
+            println!(
+                "Property match: {} text members (geometry and images excluded)",
+                orig.len()
+            );
         }
         [cmd, input, output, ..] if args.len() <= 4 => {
             let selected = args.get(3).map(String::as_str);

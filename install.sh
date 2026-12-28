@@ -57,7 +57,7 @@ read_record() {
     [ -f "$record" ] && [ ! -L "$record" ] &&
         awk -F : '
             NR == 1 { if ($0 != "any3d-install-v1") exit 1; next }
-            NF != 6 || $0 !~ /^[0-9a-f:]+$/ || length($6) != 64 { exit 1 }
+            $0 !~ /^[0-9]+:[0-9]+:[0-9a-f]+:[0-9]+:[0-9]+:[0-9a-f]+$/ || length($6) != 64 { exit 1 }
             END { if (NR < 2 || NR > 3) exit 1 }
         ' "$record"
 }
@@ -65,7 +65,8 @@ read_record() {
 managed_binary() {
     [ -f "$binary" ] && [ ! -L "$binary" ] || return 1
     current=$(fingerprint "$binary") || return 1
-    grep -Fqx "$current" "$record"
+    # A remount can change the v1 device number. Match all other fields.
+    grep -Eq "^[0-9]+:${current#*:}$" "$record"
 }
 
 current=
