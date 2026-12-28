@@ -6,6 +6,7 @@ use std::path::Path;
 mod archive;
 mod catalog;
 mod codec;
+mod geometry;
 mod mesh;
 mod paint;
 mod publish;
@@ -100,7 +101,22 @@ fn get(input: &Path, keys: &[String]) -> Result<String> {
     Ok(serde_json::to_string(&result)?)
 }
 
-const HELP: &str = "any3d meshes INPUT.3mf OUTPUT.json\nany3d paint INPUT.3mf MASK.json OUTPUT.3mf\nany3d inspect INPUT.stl OUTPUT.json\nany3d create INPUT.stl OUTPUT.3mf\nany3d pack|raw INPUT.3mf OUTPUT [MEMBER|--configs]\nany3d expand INPUT.props OUTPUT [MEMBER|--configs]\nany3d verify INPUT.3mf INPUT.props [MEMBER|--configs]\nany3d get INPUT.3mf|INPUT.props OUTPUT KEY...\nany3d list INPUT.3mf";
+const HELP: &str = "any3d meshes INPUT.3mf OUTPUT.json
+any3d geometry INPUT.3mf OUTPUT.json [--member PATH] [--object ID] [--expected-crc32 N]
+any3d verify-geometry A.3mf B.3mf [--member PATH] [--object ID]
+any3d paint INPUT.3mf MASK.json OUTPUT.3mf
+any3d inspect INPUT.stl OUTPUT.json
+any3d create INPUT.stl OUTPUT.3mf
+any3d pack|raw INPUT.3mf OUTPUT [MEMBER|--configs]
+any3d expand INPUT.props OUTPUT [MEMBER|--configs]
+any3d verify INPUT.3mf INPUT.props [MEMBER|--configs]
+any3d get INPUT.3mf|INPUT.props OUTPUT KEY...
+any3d list INPUT.3mf
+
+raw, pack, expand and verify cover properties. Use geometry for vertices and triangle indices.
+geometry and verify-geometry use local coordinates. Check assembly transforms separately.
+verify-geometry ignores paint and other attributes. Use meshes or pack to inspect those.";
+
 fn run() -> Result<()> {
     let args: Vec<_> = env::args_os()
         .skip(1)
@@ -115,6 +131,12 @@ fn run() -> Result<()> {
         return Ok(());
     }
     match args.as_slice() {
+        [cmd, input, output, flags @ ..] if cmd == "geometry" => {
+            geometry::save(Path::new(input), Path::new(output), flags)?
+        }
+        [cmd, a, b, flags @ ..] if cmd == "verify-geometry" => {
+            geometry::verify(Path::new(a), Path::new(b), flags)?
+        }
         [cmd, input, output] if cmd == "meshes" => {
             save(Path::new(output), &catalog::meshes(Path::new(input))?)?
         }

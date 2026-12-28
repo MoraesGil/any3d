@@ -19,9 +19,13 @@ jq '[.meshes[0] | {member, object, expected_crc32,
 any3d paint tetra.3mf mask.json painted.3mf
 any3d meshes painted.3mf after.json
 jq -e '.meshes[0] | .paint_color["4"] == 1 and .paint_color.inherit == 3' after.json >/dev/null
+any3d geometry painted.3mf local.json --member 3D/3dmodel.model --object 1
+jq -e '.meshes[0] | (.vertices | length) == 4 and (.triangles | length) == 4 and
+  ([.triangle_attributes[].paint_color] == ["4"])' local.json >/dev/null
+any3d verify-geometry tetra.3mf painted.3mf
 any3d pack painted.3mf painted.props
 any3d verify painted.3mf painted.props
 any3d raw painted.3mf direct.txt
 any3d expand painted.props expanded.txt
 cmp direct.txt expanded.txt
-printf '%s\n' 'Verified one edited face, three unchanged faces, and identical property text.'
+printf '%s\n' 'Verified one edited face, unchanged geometry, and identical property text after expansion.'

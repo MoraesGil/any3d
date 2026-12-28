@@ -10,6 +10,7 @@
 <p align="center">
   <a href="#install">Install</a> ·
   <a href="#read-less">Read less</a> ·
+  <a href="#read-local-geometry">Geometry</a> ·
   <a href="#repaint-a-model">Repaint</a> ·
   <a href="#measurements">Measurements</a> ·
   <a href="#compatibility">Compatibility</a>
@@ -92,6 +93,51 @@ cmp direct.txt expanded.txt
 ```
 
 `verify` also checks member names, order and boundaries. Give it the same selector used for a partial pack.
+
+## Read local geometry
+
+Use `meshes` for counts and bounds. When planning a precise edit, request the coordinates and indices for the specific mesh you need. Keep this output on disk. A full geometry export can be much larger than a catalog.
+
+```sh
+any3d meshes project.3mf catalog.json
+
+# Choose a mesh row from the catalog. This example uses the first one.
+member=$(jq -r '.meshes[0].member' catalog.json)
+object=$(jq -r '.meshes[0].object' catalog.json)
+crc=$(jq -r '.meshes[0].expected_crc32' catalog.json)
+
+any3d geometry project.3mf part.json --member "$member" --object "$object" --expected-crc32 "$crc"
+
+# Resolve the first face to its three local positions.
+jq '.meshes[0] | .vertices as $v | .triangles[0] | map($v[.])' part.json
+```
+
+The member path plus object ID identifies a stored mesh. Use `--member` alone for all meshes in one model file. Use `--object` alone only for an unambiguous ID. The optional decimal CRC32 checks the selected member against the catalog. A stale CRC, ambiguous ID or missing mesh fails without publishing a partial file.
+
+To read **all** stored meshes explicitly, run `any3d geometry project.3mf all.json`. The top-level object contains `space: "local"` and a `meshes` array.
+
+| Mesh field | Meaning |
+| --- | --- |
+| `member`, `object`, `expected_crc32`, `unit` | Original model path, object ID, member CRC and local unit |
+| `vertices[i]` | Local numeric coordinates in X, Y, Z order |
+| `triangles[i]` | Zero-based vertex indices in original v1, v2, v3 order |
+| `vertex_attributes`, `triangle_attributes` | Sparse maps keyed by the original zero-based index. Extra attributes retain qualified names and XML-decoded values, including paint and support codes. |
+
+The exporter preserves decimal digits. Use a decimal-aware JSON reader if your application requires that precision. It reads each stored mesh once. A component assembly or build instance can position the mesh elsewhere. Read the component hierarchy, build transforms and relevant overrides separately before computing world or plate coordinates.
+
+### Check a paint edit
+
+```sh
+any3d verify-geometry original.3mf painted.3mf
+```
+
+The command compares local units, every coordinate and the ordered triangle indices for each mesh identity, even if the archive entries were reordered. Limit the comparison with `--member` and `--object` as above. It returns exit code 0 for a match and a nonzero code for differences or invalid inputs. It ignores paint, other metadata, component transforms and build placement. Check those separately.
+
+**A property match alone cannot establish a geometry match.** In this test a vertex moved 2 mm inside the same bounding box. Both projects have four faces. The saved properties match and the local coordinates differ.
+
+| Property check | Local geometry check |
+| --- | --- |
+| ![The two tetrahedra have identical properties](assets/geometry-before.png) | ![The vertex comparison detects a two millimeter shift](assets/geometry-after.png) |
 
 ## Create a 3MF from STL
 
