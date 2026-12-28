@@ -1,0 +1,15 @@
+[package]
+name = "any3d"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[[bin]]
+name = "any3d"
+path = "src/main.rs"
+
+[dependencies]
+quick-xml = "=0.43.0"
+zip = { version = "=9.10.1", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+serde = "=1.0.230"
+serde_json = { version = "=1.0.157", features = ["preserve_order"] }
